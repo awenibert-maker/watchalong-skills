@@ -1,0 +1,16 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+# Keep real room media, cover art, and credentials out of this reusable workflow repo.
+*.mp4
+*.ts
+*.mov
+*.mkv
+*.jpg
+*.jpeg
+*.png
+*.webp
+.env
+.env.*
+credentials.json
+credentials.local.json

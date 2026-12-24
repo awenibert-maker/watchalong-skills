@@ -1,0 +1,3 @@
+interface:
+  display_name: "Watchalong Room Setup"
+  short_description: "Deploy a prepared watch-along room configuration package to the refactored VivaLive unified admin"

@@ -1,0 +1,3 @@
+interface:
+  display_name: "Watchalong Content Generator"
+  short_description: "Generate the content package and four-step asset directory for a watch-along room from the topic sheet"
