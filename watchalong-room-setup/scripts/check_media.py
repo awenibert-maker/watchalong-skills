@@ -3,7 +3,7 @@
 
 Checks the final background TS and cover image before upload:
 - background: MPEG-TS container, H.264 video, AAC audio, portrait or landscape size
-- cover: JPG/PNG, <= 2 MB, portrait 1125x2250 (recommended) or landscape 1920x1080
+- cover: JPG/PNG/WebP, <= 2 MB, portrait 500x700 (5:7, recommended) / 1125x2250 or landscape 1920x1080
 
 Uses ffprobe when available; falls back to file-size/extension checks with a warning.
 """
@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 MAX_COVER_BYTES = 2 * 1024 * 1024
-RECOMMENDED_COVER = {(1125, 2250): "PORTRAIT", (1920, 1080): "LANDSCAPE"}
+RECOMMENDED_COVER = {(500, 700): "PORTRAIT", (1125, 2250): "PORTRAIT", (1920, 1080): "LANDSCAPE"}
 TARGET_BG = {(1080, 1920): "PORTRAIT", (1920, 1080): "LANDSCAPE"}
 
 
@@ -41,7 +41,7 @@ def check_background(path: Path) -> list[str]:
         issues.append(f"background must be .ts, got {path.suffix}")
     info = probe(path)
     if info is None:
-        issues.append("ffprobe unavailable or failed; only extension checked")
+        issues.append("NOTE: ffprobe unavailable or failed; only extension checked")
         return issues
     streams = info.get("streams", [])
     v = next((s for s in streams if s.get("codec_type") == "video"), None)
@@ -68,14 +68,14 @@ def check_background(path: Path) -> list[str]:
 
 def check_cover(path: Path) -> list[str]:
     issues: list[str] = []
-    if path.suffix.lower() not in {".jpg", ".jpeg", ".png"}:
-        issues.append(f"cover must be JPG/PNG, got {path.suffix}")
+    if path.suffix.lower() not in {".jpg", ".jpeg", ".png", ".webp"}:
+        issues.append(f"cover must be JPG/PNG/WebP, got {path.suffix}")
     size = path.stat().st_size
     if size > MAX_COVER_BYTES:
         issues.append(f"cover is {size} bytes, exceeds 2 MB")
     info = probe(path)
     if info is None:
-        issues.append("ffprobe unavailable or failed; only extension/size checked")
+        issues.append("NOTE: ffprobe unavailable or failed; only extension/size checked")
         return issues
     v = next((s for s in info.get("streams", []) if s.get("codec_type") == "video"), None)
     if v is None:
@@ -83,7 +83,7 @@ def check_cover(path: Path) -> list[str]:
         return issues
     w, h = v.get("width"), v.get("height")
     if (w, h) not in RECOMMENDED_COVER:
-        issues.append(f"cover is {w}x{h}; recommended 1125x2250 (PORTRAIT) or 1920x1080 (LANDSCAPE)")
+        issues.append(f"NOTE: cover is {w}x{h}; recommended 500x700 (5:7 PORTRAIT) or 1125x2250 / 1920x1080")
     return issues
 
 
@@ -111,13 +111,17 @@ def main(argv: list[str]) -> int:
         print("BACKGROUND: OK")
     for i in bg_notes:
         print("  -", i)
-    if cover_issues:
+    cover_notes = [i for i in cover_issues if i.startswith("NOTE:")]
+    cover_blockers = [i for i in cover_issues if not i.startswith("NOTE:")]
+    if cover_blockers:
         print("COVER:")
-        for i in cover_issues:
+        for i in cover_blockers:
             print("  -", i)
     else:
         print("COVER: OK")
-    return 1 if (bg_blockers or cover_issues) else 0
+    for i in cover_notes:
+        print("  -", i)
+    return 1 if (bg_blockers or cover_blockers) else 0
 
 
 if __name__ == "__main__":

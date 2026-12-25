@@ -13,3 +13,7 @@ __pycache__/
 .env.*
 credentials.json
 credentials.local.json
+
+.setup_tmp/
+setup_plan.json
+setup_state.json
